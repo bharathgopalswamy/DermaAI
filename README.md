@@ -186,8 +186,13 @@ Create a `.env` file inside the `server` folder and add:
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+JWT_SECRET=a_long_random_value_at_least_32_characters
+CORS_ORIGINS=http://localhost:5173,https://derma-ai-psi.vercel.app
+UPLOAD_DIR=            # optional; default server/uploads (never served publicly)
+TRUST_PROXY=1          # number of proxies in front of the API (Render: 1)
 ```
+
+The server refuses to start without `JWT_SECRET`. See `server/.env.example`. The front end reads `VITE_API_URL` (the API's origin), and falls back to the hosted API.
 
 ---
 
@@ -224,29 +229,71 @@ The model is loaded directly in the React frontend using TensorFlow.js and perfo
 
 ---
 
+# Security and Privacy
+
+Skin photos are health data, so the API treats them that way:
+
+* **Login on every private route.** The browser sends the login token (`Authorization: Bearer …`). The server verifies it and loads the user from the database on every request, so a deleted account stops working immediately.
+* **You only see your own data.** Scans and appointments are always looked up by the signed-in user's id. Someone else's scan or appointment answers 404 (not 403), so ids can't be probed. The owner of a new scan or appointment comes from the token, never from the form.
+* **Private images.** Uploaded photos are no longer served from a public `/uploads` folder. They are stored under a random file name and sent only through `GET /api/scans/:id/image` (to the owner) or `GET /api/appointments/:id/scan-image` (to the patient and the booked doctor, only if the patient chose to share the scan), with `Cache-Control: private, no-store`. The front end loads them with the token.
+* **Safe uploads.** JPEG, PNG or WebP only, up to 5 MB, checked by the file's first bytes as well as its declared type. The original file name (which can contain a name or a path) is never used.
+* **Roles.** Patients scan and book; doctors see and review only appointments booked with them. Sign-up can create patients and doctors, never admins.
+* **Accounts.** Passwords are bcrypt hashes and never leave the server. Login gives the same answer for an unknown email and a wrong password. Login and sign-up are limited to 10 attempts per 15 minutes per IP.
+* **Hardening.** Input validated with Zod; security headers (Helmet); CORS allow-list from `CORS_ORIGINS`; one error handler that never returns internal details.
+* **Deleting data.** A patient can delete a scan, which also deletes the image file.
+
+---
+
 # API Routes
+
+All routes except sign-up, login and the doctor directory need a login.
 
 ## Authentication Routes
 
 ```http
-POST /api/auth/register
-POST /api/auth/login
+POST /api/auth/register   { name, email, password (8+ chars), role: "user" | "doctor" }
+POST /api/auth/login      → { token, user }
+GET  /api/auth/me         the signed-in user
+```
+
+## Scan Routes (patients)
+
+```http
+POST   /api/scans/upload        multipart: image + analysis fields
+GET    /api/scans               your scans, newest first
+GET    /api/scans/latest        your latest scan
+GET    /api/scans/:id           one of your scans
+GET    /api/scans/:id/image     the image (owner only)
+DELETE /api/scans/:id           delete a scan and its image
 ```
 
 ## Appointment Routes
 
 ```http
-POST /api/appointments
-GET /api/appointments
-DELETE /api/appointments/:id
+POST   /api/appointments                  book (patients) { doctorId, patientName, email, reason, date, time, allowDoctorToViewScan }
+GET    /api/appointments                  your appointments (patients)
+GET    /api/appointments/doctor           appointments booked with you (doctors)
+DELETE /api/appointments/:id              cancel (the patient, not after completion)
+PUT    /api/appointments/:id/status       { status } (the booked doctor)
+PUT    /api/appointments/:id/review       { doctorRecommendation } (the booked doctor)
+GET    /api/appointments/:id/scan-image   shared scan image (patient and booked doctor, if shared)
 ```
 
-## Scan Routes
+## Doctor Routes (public)
 
 ```http
-POST /api/scans/upload
-GET /api/scans
+GET /api/doctors
+GET /api/doctors/:id
 ```
+
+## Tests
+
+```bash
+npm test                 # front end (Vitest + React Testing Library)
+cd server && npm test    # API (node:test + Supertest against an in-memory MongoDB)
+```
+
+GitHub Actions runs lint, both test suites and the build on every pull request.
 
 ---
 
@@ -324,6 +371,12 @@ Future enhancements planned for the project include:
 * Cloud image storage
 * Deployment on Vercel and Render
 * Advanced medical AI integration
+
+---
+
+# How this was built
+
+Built by Bharath Gopalsamy. Later improvements (security and privacy hardening, tests and CI) were made with AI pair-programming (Claude Code): Bharath set the requirements, reviewed every pull request and can explain the design. See [DEVLOG.md](DEVLOG.md).
 
 ---
 

@@ -108,51 +108,17 @@ function BookAppointment() {
     try {
       setBookingLoading(true);
 
-  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-
-let latestScan = null;
-
-try {
-  const scanResponse = await API.get(`/scans/latest/${currentUser._id}`);
-  latestScan = scanResponse.data;
-} catch (error) {
-  latestScan = JSON.parse(localStorage.getItem("latestScan"));
-}
-
+      // Who is booking comes from the login token, and the doctor's details
+      // from the database. If the patient allows it, the server attaches
+      // their own latest scan; the browser never sends image links.
       const appointmentData = {
-        userId: currentUser?._id,
         doctorId: doctor._id,
-        doctorName: doctor.name,
-        specialization: doctor.specialization || "Dermatologist",
-        clinic: doctor.clinic || "DermaCure Clinic",
-
         patientName: formData.patientName,
         email: formData.email,
         reason: formData.reason,
         date: formData.date,
         time: formData.time,
-
         allowDoctorToViewScan: formData.allowDoctorToViewScan,
-
-        sharedScanImage:
-          formData.allowDoctorToViewScan && latestScan
-            ? latestScan.imageUrl
-            : "",
-
-        sharedCondition:
-          formData.allowDoctorToViewScan && latestScan
-            ? latestScan.condition
-            : "",
-
-        sharedSeverity:
-          formData.allowDoctorToViewScan && latestScan
-            ? latestScan.severity
-            : "",
-
-        sharedConfidence:
-          formData.allowDoctorToViewScan && latestScan
-            ? latestScan.confidence
-            : 0,
       };
 
       const response = await API.post("/appointments", appointmentData);

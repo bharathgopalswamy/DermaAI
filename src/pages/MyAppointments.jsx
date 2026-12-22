@@ -7,19 +7,16 @@ function MyAppointments() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchAppointments = async () => {
-    try {
-      const response = await API.get("/appointments");
-      setAppointments(response.data);
-    } catch (error) {
-      alert(error.response?.data?.message || "Failed to fetch appointments");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // The server returns only the signed-in patient's appointments.
   useEffect(() => {
-    fetchAppointments();
+    let cancelled = false;
+    API.get("/appointments")
+      .then((response) => !cancelled && setAppointments(response.data))
+      .catch((error) => !cancelled && alert(error.response?.data?.message || "Failed to fetch appointments"))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleCancel = async (id) => {

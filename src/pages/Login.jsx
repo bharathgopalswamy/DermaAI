@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import API from "../api/axios";
+import { homeFor } from "../auth/session";
 import "../stylesheets/Login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const sessionExpired = new URLSearchParams(location.search).has("expired");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -56,11 +59,9 @@ function Login() {
 
       alert("Login successful!");
 
-      if (user.role === "doctor") {
-        navigate("/doctor-dashboard");
-      } else {
-        navigate("/dashboard");
-      }
+      // Back to the page that asked for a login, if it's one this role can open.
+      const from = location.state?.from;
+      navigate(from && from !== "/login" ? from : homeFor(user), { replace: true });
     } catch (error) {
       setLoginError(
         error.response?.data?.message || "Invalid email or password"
@@ -78,6 +79,12 @@ function Login() {
         <p className="login-subtitle">
           Login to continue using DermaCure AI
         </p>
+
+        {sessionExpired && (
+          <p className="login-error" role="status">
+            Your session has ended. Please log in again.
+          </p>
+        )}
 
         {loginError && <div className="login-error">{loginError}</div>}
 

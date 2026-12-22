@@ -27,3 +27,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Uploaded scan images are private patient data: never commit them
+server/uploads/*
+!server/uploads/.gitkeep

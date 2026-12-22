@@ -1,39 +1,23 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const { HttpError } = require("../lib/errors");
+
+// Public: the doctor directory. Only the fields the booking pages show.
+const DOCTOR_FIELDS = "name role createdAt";
 
 const router = express.Router();
 
-
 router.get("/", async (req, res) => {
-  try {
-    const doctors = await User.find(
-      { role: "doctor" },
-      "-password"
-    );
-
-    res.json(doctors);
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch doctors",
-      error: error.message,
-    });
-  }
+  res.json(await User.find({ role: "doctor" }, DOCTOR_FIELDS).sort({ name: 1 }));
 });
+
 router.get("/:id", async (req, res) => {
-  try {
-    const doctor = await User.findById(req.params.id).select("-password");
-
-    if (!doctor || doctor.role !== "doctor") {
-      return res.status(404).json({ message: "Doctor not found" });
-    }
-
-    res.json(doctor);
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch doctor",
-      error: error.message,
-    });
-  }
+  const doctor = mongoose.isValidObjectId(req.params.id)
+    ? await User.findOne({ _id: req.params.id, role: "doctor" }, DOCTOR_FIELDS)
+    : null;
+  if (!doctor) throw new HttpError(404, "Doctor not found");
+  res.json(doctor);
 });
 
 module.exports = router;

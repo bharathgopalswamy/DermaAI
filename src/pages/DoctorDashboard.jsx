@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DoctorNavbar from "../components/DoctorNavbar";
+import ProtectedImage from "../components/ProtectedImage";
 import API from "../api/axios";
 import "../stylesheets/DoctorDashboard.css";
 
@@ -12,22 +13,17 @@ function DoctorDashboard() {
   const currentUser = JSON.parse(localStorage.getItem("currentUser"));
   const firstName = currentUser?.name?.split(" ")[0] || "Doctor";
 
+  // The server returns only this doctor's appointments (from the login token).
   useEffect(() => {
-    fetchAppointments();
+    let cancelled = false;
+    API.get("/appointments/doctor")
+      .then((response) => !cancelled && setAppointments(response.data))
+      .catch((error) => console.log("Doctor dashboard error:", error))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  const fetchAppointments = async () => {
-    try {
-      const response = await API.get(
-        `/appointments/doctor/${currentUser._id}`
-      );
-      setAppointments(response.data);
-    } catch (error) {
-      console.log("Doctor dashboard error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const updateStatus = async (id, status) => {
     try {
@@ -89,10 +85,6 @@ function DoctorDashboard() {
 
   const underReviewAppointments = appointments.filter(
     (item) => item.status === "Under Review"
-  );
-
-  const scanSharedAppointments = appointments.filter(
-    (item) => item.allowDoctorToViewScan === true
   );
 
   const completedAppointments = appointments.filter(
@@ -175,9 +167,10 @@ function DoctorDashboard() {
                     <div className="shared-scan-box">
                       <div className="scan-preview">
                         {appointment.sharedScanImage ? (
-                          <img
+                          <ProtectedImage
                             src={appointment.sharedScanImage}
                             alt="Patient shared scan"
+                            fallback="No image available"
                           />
                         ) : (
                           <div className="no-image">No image available</div>
@@ -275,10 +268,11 @@ function DoctorDashboard() {
               </div>
 
               {selectedAppointment.sharedScanImage ? (
-                <img
+                <ProtectedImage
                   className="review-large-image"
                   src={selectedAppointment.sharedScanImage}
                   alt="Patient scan"
+                  fallback="No scan image shared by patient"
                 />
               ) : (
                 <div className="no-image large-no-image">
