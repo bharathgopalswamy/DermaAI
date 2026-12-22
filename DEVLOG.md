@@ -24,7 +24,7 @@ DermaCure handles skin photos, which are health data. A review found that anyone
 | Hardening | — | Zod validation, Helmet, CORS allow-list, one error handler, fail fast without `JWT_SECRET` | `server/app.js`, `server/config.js` |
 | Front end | Pages open to anyone; "Logout" didn't log out | Route guards by role, token on every request, 401 → login, logout clears the session | `src/components/RequireAuth.jsx`, `src/api/axios.js`, navbars |
 | Repository | 38 uploaded photos committed; unused server packages broke `npm ci` | Photos removed from the tree and ignored; unused packages removed | `.gitignore`, `server/package.json` |
-| Tests and CI | 22 component tests, no API tests, no CI | +13 front-end tests, 10 API unit tests, 18 API integration tests against an in-memory MongoDB; GitHub Actions | `server/tests/`, `src/**/*.test.*`, `.github/workflows/ci.yml` |
+| Tests and CI | 22 component tests, no API tests, no CI | +13 front-end tests, 10 API unit tests, 17 API integration tests against an in-memory MongoDB; GitHub Actions | `server/tests/`, `src/**/*.test.*`, `.github/workflows/ci.yml` |
 
 ### Key concepts
 
@@ -42,7 +42,7 @@ DermaCure handles skin photos, which are health data. A review found that anyone
 
 ### Verified
 - Front end: lint clean, 35/35 tests, production build.
-- API: 10/10 unit tests locally. The 18 integration tests need MongoDB, which can't be downloaded in this environment; they run in GitHub Actions.
+- API: 10/10 unit tests locally. The 17 integration tests need MongoDB, which can't be downloaded in this environment; they run in GitHub Actions: 27/27 green.
 
 ### Not done here
 - Photos already committed are still in the git history; removing them needs a history rewrite (force-push), which is the owner's decision.
