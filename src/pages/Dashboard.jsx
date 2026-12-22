@@ -12,33 +12,21 @@ function Dashboard() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // The server returns only this patient's scans and appointments.
   useEffect(() => {
-    fetchDashboardData();
+    let cancelled = false;
+    Promise.all([API.get("/scans"), API.get("/appointments")])
+      .then(([scanResponse, appointmentResponse]) => {
+        if (cancelled) return;
+        setScans(scanResponse.data);
+        setAppointments(appointmentResponse.data);
+      })
+      .catch((error) => console.log("Dashboard fetch error:", error))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      const [scanResponse, appointmentResponse] = await Promise.all([
-        API.get("/scans"),
-        API.get("/appointments"),
-      ]);
-
-      const userScans = scanResponse.data.filter(
-        (scan) => scan.userId === currentUser?._id
-      );
-
-      const userAppointments = appointmentResponse.data.filter(
-        (appointment) => appointment.userId === currentUser?._id
-      );
-
-      setScans(userScans);
-      setAppointments(userAppointments);
-    } catch (error) {
-      console.log("Dashboard fetch error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const totalScans = scans.length;
 

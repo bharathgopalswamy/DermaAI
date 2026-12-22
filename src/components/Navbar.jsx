@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { clearSession } from "../api/axios";
 import "../stylesheets/Navbar.css";
 
 function Navbar() {
@@ -16,7 +17,8 @@ function Navbar() {
       </div>
 
       <div className="navbar-right">
-        <Link to="/login" className="navbar-btn">
+        <Link to="/login"
+          onClick={clearSession} className="navbar-btn">
           Logout
         </Link>
       </div>

@@ -11,6 +11,10 @@ import BookAppointment from "./pages/BookAppointment";
 import MyAppointments from "./pages/MyAppointments";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import RequireAuth from "./components/RequireAuth";
+
+const patient = (page) => <RequireAuth roles={["user"]}>{page}</RequireAuth>;
+const doctor = (page) => <RequireAuth roles={["doctor"]}>{page}</RequireAuth>;
 
 function App() {
   return (
@@ -20,16 +24,16 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/scan" element={<ScanSkin />} />
-        <Route path="/scan-result" element={<ScanResult />} />
+        <Route path="/dashboard" element={patient(<Dashboard />)} />
+        <Route path="/scan" element={patient(<ScanSkin />)} />
+        <Route path="/scan-result" element={patient(<ScanResult />)} />
 
         <Route path="/doctors" element={<Doctors />} />
-        <Route path="/book-appointment/:id" element={<BookAppointment />} />
-        <Route path="/appointments" element={<MyAppointments />} />
+        <Route path="/book-appointment/:id" element={patient(<BookAppointment />)} />
+        <Route path="/appointments" element={patient(<MyAppointments />)} />
 
-        <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/doctor-dashboard" element={doctor(<DoctorDashboard />)} />
+        <Route path="/admin-dashboard" element={<RequireAuth roles={["admin"]}><AdminDashboard /></RequireAuth>} />
       </Routes>
     </BrowserRouter>
   );

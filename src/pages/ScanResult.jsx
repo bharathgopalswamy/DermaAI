@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import ProtectedImage from "../components/ProtectedImage";
 import "../stylesheets/ScanResult.css";
 
 function ScanResult() {
@@ -42,7 +43,7 @@ function ScanResult() {
 
           <div className="result-grid">
             <div className="image-card">
-              <img src={scan.imageUrl} alt="Skin scan" className="result-image" />
+              <ProtectedImage src={scan.imageUrl} alt="Skin scan" className="result-image" />
               <p>Uploaded skin image preview</p>
             </div>
 

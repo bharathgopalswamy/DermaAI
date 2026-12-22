@@ -147,11 +147,9 @@ function ScanSkin() {
       const products = getProducts(condition);
       const doctorRecommended = severity !== "Mild";
 
-      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-
+      // The server takes the owner from the login token.
       const formData = new FormData();
       formData.append("image", imageFile);
-      formData.append("userId", currentUser?._id || "");
       formData.append("condition", condition);
       formData.append("confidence", confidence);
       formData.append("severity", severity);

@@ -7,6 +7,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/setupTests.js",
+    // The API has its own tests (node --test in server/).
+    include: ["src/**/*.test.{js,jsx}"],
   },
   plugins: [
     react(),
