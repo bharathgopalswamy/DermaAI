@@ -31,8 +31,10 @@ async function startApp() {
     fs.rmSync(uploadDir, { recursive: true, force: true });
   }
 
+  // Each test starts with an empty database and an empty upload folder.
   async function reset() {
     await mongoose.connection.db.dropDatabase();
+    for (const name of fs.readdirSync(uploadDir)) fs.rmSync(path.join(uploadDir, name), { force: true });
   }
 
   /** Creates a user directly in the database and logs in through the API. Returns { user, token, auth }. */
